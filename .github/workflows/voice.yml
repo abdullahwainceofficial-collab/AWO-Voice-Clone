@@ -1,0 +1,38 @@
+name: AWO Voice Clone
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Text (Hindi script, 1-2 lines)"
+        required: true
+        default: "अस्सलाम वालेकुम दोस्तो! आपका स्वागत है।"
+permissions:
+  contents: read
+jobs:
+  clone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install chatterbox-tts
+      - name: Make voice
+        env:
+          TEXT: ${{ inputs.text }}
+        run: |
+          python - <<'PY'
+          import os, torch, torchaudio as ta
+          load = torch.load
+          torch.load = lambda *a, **k: load(*a, **{**k, "map_location": "cpu"})
+          from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+          m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
+          wav = m.generate(os.environ["TEXT"], language_id="hi", audio_prompt_path="voice.wav")
+          ta.save("awo_voice.wav", wav, m.sr)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: awo-voice
+          path: awo_voice.wav
+          retention-days: 3
