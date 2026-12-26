@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       text:
-        description: "Text (Hindi script, 1-2 lines)"
+        description: "Lines, separated by |"
         required: true
-        default: "अस्सलाम वालेकुम दोस्तो! आपका स्वागत है।"
+        default: "दोस्तो, क्या आप अपनी वेबसाइट मुफ़्त में ऑनलाइन करना चाहते हैं?|पहला तरीका है क्लाउडफ्लेयर पेजेस। सादी वेबसाइट यहाँ मुफ़्त लगाएँ।|दूसरा तरीका है नेटलिफाई और वर्सेल। गिटहब जोड़ें और साइट लाइव करें।|तीसरा तरीका है इन्फिनिटी फ्री। पीएचपी और डेटाबेस के लिए इसे इस्तेमाल करें।|आप कौन सा तरीका आज़माएँगे? कमेंट करें और चैनल फॉलो करें।"
 permissions:
   contents: read
 jobs:
@@ -28,11 +28,13 @@ jobs:
           torch.load = lambda *a, **k: load(*a, **{**k, "map_location": "cpu"})
           from chatterbox.mtl_tts import ChatterboxMultilingualTTS
           m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
-          wav = m.generate(os.environ["TEXT"], language_id="hi", audio_prompt_path="voice.wav")
-          ta.save("awo_voice.wav", wav, m.sr)
+          os.makedirs("out", exist_ok=True)
+          for i, line in enumerate(os.environ["TEXT"].split("|"), 1):
+              wav = m.generate(line.strip(), language_id="hi", audio_prompt_path="voice.wav")
+              ta.save(f"out/{i}.wav", wav, m.sr)
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: awo-voice
-          path: awo_voice.wav
-          retention-days: 3
+          path: out/
+          retention-days: 10000
